@@ -1,20 +1,28 @@
 # Dependencies
 node_modules/
-admin/node_modules/
-client/node_modules/
-server/node_modules/
+Frontend/node_modules/
+Backend/node_modules/
 
 # Production builds
 dist/
-admin/dist/
-client/dist/
+Frontend/dist/
 dist-admin/
-client/dist-admin/
+Frontend/dist-admin/
 
 # Environment files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+Backend/.env
+Backend/.env.*
+!Backend/.env.example
+Frontend/.env
+Frontend/.env.*
+!Frontend/.env.example
+
+# Uploaded client files
+Backend/uploads/
+uploads/
 
 # Logs
 logs

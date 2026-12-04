@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("MYSQL_URL")
+}
+
+model Enquiry {
+  id                Int      @id @default(autoincrement())
+  uid               String   @unique @map("_id") @db.VarChar(64)
+  name              String   @db.VarChar(100)
+  companyName       String   @db.VarChar(120)
+  email             String   @db.VarChar(120)
+  country           String   @db.VarChar(80)
+  service           String   @db.VarChar(100)
+  projectType       String   @default("One-time Project") @db.VarChar(80)
+  estimatedVolume   String   @default("Not specified") @db.VarChar(100)
+  description       String   @db.Text
+  phone             String   @default("") @db.VarChar(30)
+  status            String   @default("New Lead") @db.VarChar(50)
+  adminNotes        String?  @db.Text
+  file_originalName String?  @db.VarChar(255)
+  file_storedName   String?  @db.VarChar(255)
+  file_mimeType     String?  @db.VarChar(100)
+  file_size         Int?
+  file_path         String?  @db.VarChar(255)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("enquiries")
+}
+
+model Feedback {
+  id          Int      @id @default(autoincrement())
+  uid         String   @unique @map("_id") @db.VarChar(64)
+  name        String   @db.VarChar(100)
+  clientType  String   @default("Corporate Client") @db.VarChar(120)
+  region      String   @default("Global") @db.VarChar(80)
+  serviceType String   @default("Data Support Services") @db.VarChar(120)
+  rating      Int      @default(5)
+  quote       String   @db.Text
+  email       String   @default("") @db.VarChar(120)
+  company     String   @default("") @db.VarChar(120)
+  isPublished Boolean  @default(false)
+  status      String   @default("pending") @db.VarChar(50)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("feedbacks")
+}
