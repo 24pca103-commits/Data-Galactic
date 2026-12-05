@@ -113,10 +113,11 @@ const adminLogin = async (req, res) => {
       await sendAdminLoginOtpEmail(otp, cleanEmail);
     } catch (mailErr) {
       adminOtpStore.delete(challengeId);
-      console.error('[AdminLogin OTP Mail Error]:', mailErr);
+      const errCode = mailErr?.code || mailErr?.responseCode || 'SMTP_ERROR';
+      console.error('[AdminLogin OTP Mail Error]:', errCode, mailErr?.message || mailErr);
       return res.status(500).json({
         success: false,
-        message: 'Could not send the verification code to your email. Please check email settings and try again.'
+        message: `Could not send the verification code to your email (${errCode}). Please check email settings and try again.`
       });
     }
 

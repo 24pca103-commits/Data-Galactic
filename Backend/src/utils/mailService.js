@@ -22,12 +22,33 @@ let transporter = null;
 const getTransporter = async () => {
   if (transporter) return transporter;
 
-  const host = process.env.SMTP_HOST;
+  const host = (process.env.SMTP_HOST || '').trim();
   const user = (process.env.SMTP_USER || '').trim();
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
-  const service = process.env.SMTP_SERVICE || (user && user.includes('@gmail.com') ? 'gmail' : undefined);
+  const service = (process.env.SMTP_SERVICE || '').trim() || (!host && user && user.includes('@gmail.com') ? 'gmail' : '');
 
-  // 1. Direct Service (e.g. Gmail with App Password over SSL port 465)
+  // 1. Custom SMTP Host & Port takes priority whenever SMTP_HOST is explicitly set (e.g. smtp.hostinger.com)
+  if (host && user && pass) {
+    const port = parseInt(process.env.SMTP_PORT || '465', 10);
+    const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
+
+    transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user, pass },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+      tls: {
+        rejectUnauthorized: false
+      }
+    });
+    console.log(`[MailService] Configured custom SMTP: ${host}:${port} (secure=${secure}) for ${user}`);
+    return transporter;
+  }
+
+  // 2. Direct Gmail Service (Gmail App Password over SSL port 465)
   if (service && user && pass) {
     transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
@@ -42,27 +63,6 @@ const getTransporter = async () => {
       }
     });
     console.log(`[MailService] Configured direct Gmail SMTP (SSL 465) for: ${user}`);
-    return transporter;
-  }
-
-  // 2. Custom SMTP Host & Port (e.g. smtp.gmail.com, Zoho, SendGrid, Brevo, AWS SES)
-  if (host && user && pass) {
-    const port = parseInt(process.env.SMTP_PORT || '587', 10);
-    const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-
-    transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: { user, pass },
-      pool: true,
-      maxConnections: 5,
-      maxMessages: 100,
-      tls: {
-        rejectUnauthorized: false
-      }
-    });
-    console.log(`[MailService] Configured with custom SMTP: ${host}:${port} (secure=${secure}) for ${user}`);
     return transporter;
   }
 
@@ -726,7 +726,33 @@ const sendAdminLoginOtpEmail = async (otp, attemptedEmail = 'Admin') => {
   };
 
   try {
-    const info = await mailTransporter.sendMail(mailOptions);
+    let info;
+    try {
+      info = await mailTransporter.sendMail(mailOptions);
+    } catch (primaryErr) {
+      // If Gmail SSL 465 is blocked/timed out, retry once over STARTTLS port 587
+      const isNetworkErr = ['ETIMEDOUT', 'ECONNREFUSED', 'ESOCKET', 'EHOSTUNREACH'].includes(primaryErr?.code);
+      const user = (process.env.SMTP_USER || '').trim();
+      const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+      const hasCustomHost = Boolean((process.env.SMTP_HOST || '').trim());
+      if (isNetworkErr && !hasCustomHost && user && pass) {
+        const fallbackTransporter = nodemailer.createTransport({
+          host: 'smtp.gmail.com',
+          port: 587,
+          secure: false,
+          auth: { user, pass },
+          connectionTimeout: 15000,
+          greetingTimeout: 15000,
+          socketTimeout: 20000,
+          tls: { rejectUnauthorized: false }
+        });
+        info = await fallbackTransporter.sendMail(mailOptions);
+        transporter = fallbackTransporter;
+      } else {
+        throw primaryErr;
+      }
+    }
+
     console.log(`[MailService] ✓ Admin 2FA Login OTP sent to ${adminEmail} (MessageId: ${info.messageId || 'direct'})`);
 
     return {
