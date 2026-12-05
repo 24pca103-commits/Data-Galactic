@@ -48,12 +48,19 @@ const getTransporter = async () => {
     return transporter;
   }
 
-  // 2. Direct Gmail Service (Gmail App Password over SSL port 465)
+  // 2. Named Service (supports hostinger or gmail when SMTP_HOST is not explicitly provided)
   if (service && user && pass) {
+    const normalizedService = service.toLowerCase();
+    const isHostinger = normalizedService === 'hostinger';
+    const isGmail = normalizedService === 'gmail';
+    const transportConfig = isHostinger
+      ? { host: 'smtp.hostinger.com', port: 465, secure: true }
+      : isGmail
+        ? { host: 'smtp.gmail.com', port: 465, secure: true }
+        : { service };
+
     transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
+      ...transportConfig,
       auth: { user, pass },
       connectionTimeout: 15000,
       greetingTimeout: 15000,
@@ -62,7 +69,7 @@ const getTransporter = async () => {
         rejectUnauthorized: false
       }
     });
-    console.log(`[MailService] Configured direct Gmail SMTP (SSL 465) for: ${user}`);
+    console.log(`[MailService] Configured ${normalizedService} SMTP for: ${user}`);
     return transporter;
   }
 
