@@ -34,14 +34,13 @@ The platform includes:
 ```text
 DataGalactic/
 ├── package.json                    # Root script orchestrator
-├── vercel.json                     # Root Vercel build config (Frontend)
 ├── .env.example                    # Root environment variable template
 ├── Frontend/                       # User Website + Admin Portal UI (React + Vite)
-│   ├── public/                     # Static logos, icons, hero images, robots.txt, sitemap.xml
+│   ├── public/                     # Static logos, .htaccess (Hostinger SPA routing), robots.txt, sitemap.xml
 │   ├── src/
-│   │   ├── assets/                 # Bundled image & SVG assets
 │   │   ├── components/             # All pages, sections, 3D visualizers, modals & AdminPortal
 │   │   ├── data/siteData.js        # Structured services, industries & portfolio catalog data
+│   │   ├── utils/apiConfig.js      # Hostinger & local API URL resolver
 │   │   ├── App.jsx                 # Client router & layout shell
 │   │   ├── main.jsx                # React mount point
 │   │   └── index.css               # Tailwind CSS v4 styles
@@ -49,10 +48,10 @@ DataGalactic/
 │   ├── vite.config.js              # Vite config + /api proxy to http://127.0.0.1:5000
 │   └── package.json
 └── Backend/                        # All Backend Files & Folders (Express + Prisma)
-    ├── api/index.js                # Vercel serverless entrypoint
     ├── prisma/
     │   ├── schema.prisma           # Prisma MySQL schema (Enquiry & Feedback models)
-    │   └── seed.js                 # Prisma database seeder (testimonials + demo leads)
+    │   ├── seed.js                 # Prisma database seeder (testimonials + demo leads)
+    │   └── hostinger_seed.sql      # Hostinger phpMyAdmin setup & seed SQL script
     ├── src/
     │   ├── config/db.js            # PrismaClient connection & lifecycle manager
     │   ├── controllers/            # adminController, enquiryController, feedbackController

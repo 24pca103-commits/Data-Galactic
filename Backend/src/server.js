@@ -26,7 +26,7 @@ const HOST = '0.0.0.0';
 
 app.disable('x-powered-by');
 
-// Enable trust proxy for reverse proxies (Render, Vercel, Cloudflare)
+// Enable trust proxy for Hostinger reverse proxy / CDN
 app.set('trust proxy', 1);
 
 // Initialize DB connection
@@ -116,29 +116,26 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server (only when run directly or locally, not as Vercel serverless function)
-let server;
-if (!process.env.VERCEL) {
-  server = app.listen(PORT, HOST, () => {
-    console.log(`[DataGalactic Server] Running on http://${HOST}:${PORT}`);
-    console.log(`[DataGalactic Server] Health Check: http://${HOST}:${PORT}/api/health`);
-  });
+// Start Express HTTP server for Hostinger Node.js / local runtime
+const server = app.listen(PORT, HOST, () => {
+  console.log(`[DataGalactic Server] Running on http://${HOST}:${PORT}`);
+  console.log(`[DataGalactic Server] Health Check: http://${HOST}:${PORT}/api/health`);
+});
 
-  const shutdown = async (signal) => {
-    console.log(`[DataGalactic Server] ${signal} received. Shutting down gracefully...`);
-    if (server) {
-      server.close(async () => {
-        await closeDB();
-        process.exit(0);
-      });
-    } else {
+const shutdown = async (signal) => {
+  console.log(`[DataGalactic Server] ${signal} received. Shutting down gracefully...`);
+  if (server) {
+    server.close(async () => {
       await closeDB();
       process.exit(0);
-    }
-  };
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
-}
+    });
+  } else {
+    await closeDB();
+    process.exit(0);
+  }
+};
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 module.exports = app;
 module.exports.app = app;

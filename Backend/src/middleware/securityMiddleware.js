@@ -84,7 +84,7 @@ const createHelmetMiddleware = () =>
     crossOriginResourcePolicy: { policy: 'cross-origin' }
   });
 
-// CORS policy (strict in production, flexible for local dev & verified Vercel/Render origins)
+// CORS policy (strict in production for Hostinger domains & local dev)
 function createCorsOptions() {
   const allowedOrigins = new Set(
     [
@@ -95,9 +95,6 @@ function createCorsOptions() {
       'http://localhost:3000',
       'https://datagalactic.in',
       'https://www.datagalactic.in',
-      'https://admin.datagalactic.in',
-      'https://data-galactic-user.vercel.app',
-      'https://data-galactic.vercel.app',
       process.env.CLIENT_URL,
       process.env.ADMIN_URL
     ].filter(Boolean)
@@ -118,9 +115,7 @@ function createCorsOptions() {
 
         if (
           host === 'datagalactic.in' ||
-          host.endsWith('.datagalactic.in') ||
-          host.endsWith('.vercel.app') ||
-          host.endsWith('.onrender.com')
+          host.endsWith('.datagalactic.in')
         ) {
           return callback(null, true);
         }

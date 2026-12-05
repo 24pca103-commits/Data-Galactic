@@ -135,7 +135,7 @@ const FeedbackSection = () => {
       }
 
       // Offline / Standalone Fallback: Save directly to local queue
-      // so reviews are NEVER lost even when backend is offline or on Vercel
+      // so reviews are NEVER lost even when backend is temporarily unreachable
       const offlineFeedback = {
         _id: `fb-offline-${Date.now()}`,
         name: payload.name,
