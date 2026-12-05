@@ -95,9 +95,9 @@ const FeedbackSection = () => {
       let response;
       let submitted = false;
 
-      // Attempt 1: Standard API endpoint (with timeout to prevent button freeze)
+      // Attempt 1: Primary API endpoint (configured via axios.defaults.baseURL)
       try {
-        response = await axios.post('/api/feedback', payload, { timeout: 10000 });
+        response = await axios.post('/api/feedback', payload, { timeout: 20000 });
         if (response.data && response.data.success) {
           submitted = true;
         }
@@ -107,31 +107,18 @@ const FeedbackSection = () => {
           setErrorMsg(err1.response?.data?.message || 'Please check your input or wait a moment before trying again.');
           return;
         }
-        // Attempt 2: Direct Render production backend
-        try {
-          response = await axios.post('https://data-galactic.onrender.com/api/feedback', payload, { timeout: 10000 });
-          if (response.data && response.data.success) {
-            submitted = true;
-          }
-        } catch (err2) {
-          const status2 = err2.response?.status;
-          if (status2 === 429 || status2 === 400) {
-            setErrorMsg(err2.response?.data?.message || 'Please check your input or wait a moment before trying again.');
-            return;
-          }
-          // Attempt 3: Direct localhost if on dev or 127.0.0.1
-          const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-          if (isLocal) {
+        // Attempt 2: Direct localhost fallback if on local dev
+        const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        if (isLocal) {
+          try {
+            response = await axios.post('http://127.0.0.1:5000/api/feedback', payload, { timeout: 6000 });
+            if (response.data && response.data.success) submitted = true;
+          } catch (err3) {
             try {
-              response = await axios.post('http://127.0.0.1:5000/api/feedback', payload, { timeout: 6000 });
+              response = await axios.post('http://localhost:5000/api/feedback', payload, { timeout: 6000 });
               if (response.data && response.data.success) submitted = true;
-            } catch (err3) {
-              try {
-                response = await axios.post('http://localhost:5000/api/feedback', payload, { timeout: 6000 });
-                if (response.data && response.data.success) submitted = true;
-              } catch (err4) {
-                submitted = false;
-              }
+            } catch (err4) {
+              submitted = false;
             }
           }
         }

@@ -72,7 +72,7 @@ const FeedbackModal = ({ isOpen, onClose, onFeedbackSubmitted }) => {
           email: formData.email.trim(),
           company: formData.company.trim()
         },
-        { timeout: 12000 }
+        { timeout: 20000 }
       );
 
       if (response.data.success) {

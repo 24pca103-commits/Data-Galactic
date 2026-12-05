@@ -185,9 +185,9 @@ const QuoteContactSection = ({ defaultService, defaultDescription }) => {
       let response;
       let serverId = null;
 
-      // 1. Submit to primary Express backend (with strict timeout to avoid UI freeze)
+      // Submit to Express backend (configured via axios.defaults.baseURL)
       try {
-        response = await axios.post('/api/contact', payload, { timeout: 12000 });
+        response = await axios.post('/api/contact', payload, { timeout: 20000 });
         if (response.data && response.data.success) {
           serverId = response.data.data?.id || null;
         }
@@ -198,21 +198,8 @@ const QuoteContactSection = ({ defaultService, defaultDescription }) => {
           setErrorMsg(err1.response?.data?.message || 'Please check your input or wait a moment before trying again.');
           return;
         }
-        // 2. Fallback to production cloud endpoint only on network/5xx errors
-        try {
-          response = await axios.post('https://data-galactic.onrender.com/api/contact', payload, { timeout: 12000 });
-          if (response.data && response.data.success) {
-            serverId = response.data.data?.id || null;
-          }
-        } catch (err2) {
-          const status2 = err2.response?.status;
-          if (status2 === 429 || status2 === 400) {
-            setErrorMsg(err2.response?.data?.message || 'Please check your input or wait a moment before trying again.');
-            return;
-          }
-          // If network is completely offline, generate local tracking record
-          console.warn('Backend endpoint unreachable, generating local confirmation receipt');
-        }
+        // If network is completely offline, generate local tracking record
+        console.warn('Backend endpoint unreachable, generating local confirmation receipt');
       }
 
       setHasSubmitted(true);

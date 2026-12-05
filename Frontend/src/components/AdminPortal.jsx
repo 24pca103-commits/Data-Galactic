@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import { resolveApiBaseUrl } from '../utils/apiConfig';
 import {
   Lock,
   Mail,
@@ -83,27 +84,14 @@ const AdminPortal = () => {
   const fetchLockRef = useRef(false);
   const rowActionLockRef = useRef(new Set());
 
-  // Sanitized API Base URL (blocks stale data-galactic-1.onrender.com or localhost in production)
-  const resolvedApiBase = useMemo(() => {
-    const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    let envUrl = (import.meta.env.VITE_API_BASE_URL || '').trim();
-    if (
-      !envUrl ||
-      envUrl.includes('data-galactic-1.onrender.com') ||
-      envUrl.includes('render.com/docs') ||
-      envUrl.includes('#') ||
-      (!isLocal && (envUrl.includes('localhost') || envUrl.includes('127.0.0.1')))
-    ) {
-      envUrl = isLocal ? '' : 'https://data-galactic.onrender.com';
-    }
-    return envUrl.replace(/\/+$/, '');
-  }, []);
+  // Resolved Backend API Base URL (local dev or Hostinger production API)
+  const resolvedApiBase = useMemo(() => resolveApiBaseUrl(), []);
 
-  // Axios helper with Auth headers, timeout, and unified sanitized base URL
+  // Axios helper with Auth headers, timeout, and unified base URL
   const authAxios = useMemo(() => {
     return axios.create({
       baseURL: resolvedApiBase,
-      timeout: 15000,
+      timeout: 30000,
       headers: {
         Authorization: token ? `Bearer ${token}` : ''
       }
@@ -173,20 +161,10 @@ const AdminPortal = () => {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Helper for public admin endpoints using sanitized API base URL
+  // Helper for public admin endpoints using resolved API base URL
   const postPublicAdmin = async (endpoint, payload) => {
     const targetUrl = `${resolvedApiBase}${endpoint}`;
-    try {
-      return await axios.post(targetUrl, payload, { timeout: 15000 });
-    } catch (firstErr) {
-      // Only fallback on network/routing errors (not 400/401/429 validation errors)
-      const status = firstErr.response?.status;
-      const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-      if (!isLocal && !targetUrl.startsWith('https://data-galactic.onrender.com') && (!status || status === 404 || status >= 502)) {
-        return await axios.post(`https://data-galactic.onrender.com${endpoint}`, payload, { timeout: 15000 });
-      }
-      throw firstErr;
-    }
+    return await axios.post(targetUrl, payload, { timeout: 30000 });
   };
 
   // Step 1: Login Handler (Verifies Password & Sends OTP to Admin Email)
